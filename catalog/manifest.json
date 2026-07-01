@@ -1,24 +1,1064 @@
 [
   {
-    "id": "sample-sculpture-8ft",
-    "name": "Sample 8ft Spinner",
-    "heightFeet": 8.0,
-    "widthFeet": 2.5,
-    "mp4": "sample-sculpture-8ft.mp4",
-    "gif": "sample-sculpture-8ft.gif",
-    "mp4HasAlpha": false,
-    "chromaKey": null,
-    "thumb": "thumbs/sample-sculpture-8ft.png"
+    "id": "agave-large",
+    "name": "Agave — Large",
+    "heightFeet": 6.333,
+    "widthFeet": 2.083,
+    "price": 2200,
+    "gif": "AgaveFullSculpture_.gif",
+    "thumb": "thumbs/agave.png"
   },
   {
-    "id": "sample-sculpture-6ft",
-    "name": "Sample 6ft Kinetic",
-    "heightFeet": 6.0,
-    "widthFeet": 2.0,
-    "mp4": "sample-sculpture-6ft.mp4",
-    "gif": "sample-sculpture-6ft.gif",
-    "mp4HasAlpha": false,
-    "chromaKey": null,
-    "thumb": "thumbs/sample-sculpture-6ft.png"
+    "id": "agave-x-large",
+    "name": "Agave — X-Large",
+    "heightFeet": 7.417,
+    "widthFeet": 3.333,
+    "price": 2950,
+    "gif": "AgaveFullSculpture_.gif",
+    "thumb": "thumbs/agave.png"
+  },
+  {
+    "id": "bean-pole-large",
+    "name": "Bean Pole — Large",
+    "heightFeet": 9.667,
+    "widthFeet": 1.333,
+    "price": 2000,
+    "gif": "BeanPoleFullSculpture.gif",
+    "thumb": "thumbs/bean-pole.png"
+  },
+  {
+    "id": "bean-pole-x-large",
+    "name": "Bean Pole — X-Large",
+    "heightFeet": 12.167,
+    "widthFeet": 1.917,
+    "price": 2850,
+    "gif": "BeanPoleFullSculpture.gif",
+    "thumb": "thumbs/bean-pole.png"
+  },
+  {
+    "id": "counterpoint-large",
+    "name": "Counterpoint — Large",
+    "heightFeet": 7.25,
+    "widthFeet": 2.917,
+    "price": 2550,
+    "gif": "CounterpointFull.gif",
+    "thumb": "thumbs/counterpoint.png"
+  },
+  {
+    "id": "desert-flame-large",
+    "name": "Desert Flame — Large",
+    "heightFeet": 6.333,
+    "widthFeet": 1.417,
+    "price": 1600,
+    "gif": "DesertFlameFull.gif",
+    "thumb": "thumbs/desert-flame.png"
+  },
+  {
+    "id": "desert-lily-large",
+    "name": "Desert Lily — Large",
+    "heightFeet": 6.5,
+    "widthFeet": 1.833,
+    "price": 1300,
+    "gif": "DesertLilyFullwPole375x1500.gif",
+    "thumb": "thumbs/desert-lily.png"
+  },
+  {
+    "id": "desert-lily-x-large",
+    "name": "Desert Lily — X-Large",
+    "heightFeet": 9.333,
+    "widthFeet": 2.667,
+    "price": 2300,
+    "gif": "DesertLilyFullwPole375x1500.gif",
+    "thumb": "thumbs/desert-lily.png"
+  },
+  {
+    "id": "desert-palm-large",
+    "name": "Desert Palm — Large",
+    "heightFeet": 7.5,
+    "widthFeet": 2.583,
+    "price": 2100,
+    "gif": "DesertPalmFull.gif",
+    "thumb": "thumbs/desert-palm.png"
+  },
+  {
+    "id": "double-dancer-huge",
+    "name": "Double Dancer — Huge",
+    "heightFeet": 16.083,
+    "widthFeet": 5.083,
+    "price": 7600,
+    "gif": "DoubleDancerFull.gif",
+    "thumb": "thumbs/double-dancer.png"
+  },
+  {
+    "id": "double-dancer-large",
+    "name": "Double Dancer — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 2.083,
+    "price": 2250,
+    "gif": "DoubleDancerFull.gif",
+    "thumb": "thumbs/double-dancer.png"
+  },
+  {
+    "id": "double-dancer-small",
+    "name": "Double Dancer — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.583,
+    "price": 1200,
+    "gif": "DoubleDancerFull.gif",
+    "thumb": "thumbs/double-dancer.png"
+  },
+  {
+    "id": "double-dancer-sub-huge",
+    "name": "Double Dancer — Sub-Huge",
+    "heightFeet": 14.083,
+    "widthFeet": 4.083,
+    "price": 5300,
+    "gif": "DoubleDancerFull.gif",
+    "thumb": "thumbs/double-dancer.png"
+  },
+  {
+    "id": "double-dancer-x-large",
+    "name": "Double Dancer — X-Large",
+    "heightFeet": 10.5,
+    "widthFeet": 3.167,
+    "price": 3700,
+    "gif": "DoubleDancerFull.gif",
+    "thumb": "thumbs/double-dancer.png"
+  },
+  {
+    "id": "double-helix-horizontal-huge",
+    "name": "Double Helix Horizontal — Huge",
+    "heightFeet": 16.833,
+    "widthFeet": 5.167,
+    "price": 6900,
+    "gif": "DHHFull-355X1200.gif",
+    "thumb": "thumbs/double-helix-horizontal.png"
+  },
+  {
+    "id": "double-helix-horizontal-large",
+    "name": "Double Helix Horizontal — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 2.167,
+    "price": 1650,
+    "gif": "DHHFull-355X1200.gif",
+    "thumb": "thumbs/double-helix-horizontal.png"
+  },
+  {
+    "id": "double-helix-horizontal-medium",
+    "name": "Double Helix Horizontal — Medium",
+    "heightFeet": 6.583,
+    "widthFeet": 2.167,
+    "price": 1200,
+    "gif": "DHHFull-355X1200.gif",
+    "thumb": "thumbs/double-helix-horizontal.png"
+  },
+  {
+    "id": "double-helix-horizontal-small",
+    "name": "Double Helix Horizontal — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.667,
+    "price": 800,
+    "gif": "DHHFull-355X1200.gif",
+    "thumb": "thumbs/double-helix-horizontal.png"
+  },
+  {
+    "id": "double-helix-horizontal-sub-huge",
+    "name": "Double Helix Horizontal — Sub-Huge",
+    "heightFeet": 13.417,
+    "widthFeet": 4.083,
+    "price": 4600,
+    "gif": "DHHFull-355X1200.gif",
+    "thumb": "thumbs/double-helix-horizontal.png"
+  },
+  {
+    "id": "double-helix-horizontal-x-huge",
+    "name": "Double Helix Horizontal — X-Huge",
+    "heightFeet": 21.333,
+    "widthFeet": 6.583,
+    "price": 13900,
+    "gif": "DHHFull-355X1200.gif",
+    "thumb": "thumbs/double-helix-horizontal.png"
+  },
+  {
+    "id": "double-helix-horizontal-x-large",
+    "name": "Double Helix Horizontal — X-Large",
+    "heightFeet": 10,
+    "widthFeet": 3.083,
+    "price": 2650,
+    "gif": "DHHFull-355X1200.gif",
+    "thumb": "thumbs/double-helix-horizontal.png"
+  },
+  {
+    "id": "double-helix-sail-huge",
+    "name": "Double Helix Sail — Huge",
+    "heightFeet": 16.833,
+    "widthFeet": 5.833,
+    "price": 6900,
+    "gif": "DHS-Full-WPole-400x1200.gif",
+    "thumb": "thumbs/double-helix-sail.png"
+  },
+  {
+    "id": "double-helix-sail-large",
+    "name": "Double Helix Sail — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 2.417,
+    "price": 1650,
+    "gif": "DHS-Full-WPole-400x1200.gif",
+    "thumb": "thumbs/double-helix-sail.png"
+  },
+  {
+    "id": "double-helix-sail-medium",
+    "name": "Double Helix Sail — Medium",
+    "heightFeet": 6.583,
+    "widthFeet": 2.167,
+    "price": 1200,
+    "gif": "DHS-Full-WPole-400x1200.gif",
+    "thumb": "thumbs/double-helix-sail.png"
+  },
+  {
+    "id": "double-helix-sail-small",
+    "name": "Double Helix Sail — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.667,
+    "price": 800,
+    "gif": "DHS-Full-WPole-400x1200.gif",
+    "thumb": "thumbs/double-helix-sail.png"
+  },
+  {
+    "id": "double-helix-sail-sub-huge",
+    "name": "Double Helix Sail — Sub-Huge",
+    "heightFeet": 13.417,
+    "widthFeet": 4.167,
+    "price": 4600,
+    "gif": "DHS-Full-WPole-400x1200.gif",
+    "thumb": "thumbs/double-helix-sail.png"
+  },
+  {
+    "id": "double-helix-sail-x-large",
+    "name": "Double Helix Sail — X-Large",
+    "heightFeet": 10,
+    "widthFeet": 3.333,
+    "price": 2650,
+    "gif": "DHS-Full-WPole-400x1200.gif",
+    "thumb": "thumbs/double-helix-sail.png"
+  },
+  {
+    "id": "double-helix-vertical-huge",
+    "name": "Double Helix Vertical — Huge",
+    "heightFeet": 16.833,
+    "widthFeet": 5.083,
+    "price": 6900,
+    "gif": "DHV-Full-wPole-370px-X-1200px.gif",
+    "thumb": "thumbs/double-helix-vertical.png"
+  },
+  {
+    "id": "double-helix-vertical-large",
+    "name": "Double Helix Vertical — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 2.25,
+    "price": 1650,
+    "gif": "DHV-Full-wPole-370px-X-1200px.gif",
+    "thumb": "thumbs/double-helix-vertical.png"
+  },
+  {
+    "id": "double-helix-vertical-medium",
+    "name": "Double Helix Vertical — Medium",
+    "heightFeet": 6.583,
+    "widthFeet": 1.917,
+    "price": 1200,
+    "gif": "DHV-Full-wPole-370px-X-1200px.gif",
+    "thumb": "thumbs/double-helix-vertical.png"
+  },
+  {
+    "id": "double-helix-vertical-small",
+    "name": "Double Helix Vertical — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.5,
+    "price": 800,
+    "gif": "DHV-Full-wPole-370px-X-1200px.gif",
+    "thumb": "thumbs/double-helix-vertical.png"
+  },
+  {
+    "id": "double-helix-vertical-sub-huge",
+    "name": "Double Helix Vertical — Sub-Huge",
+    "heightFeet": 13.417,
+    "widthFeet": 3.833,
+    "price": 4600,
+    "gif": "DHV-Full-wPole-370px-X-1200px.gif",
+    "thumb": "thumbs/double-helix-vertical.png"
+  },
+  {
+    "id": "double-helix-vertical-x-huge",
+    "name": "Double Helix Vertical — X-Huge",
+    "heightFeet": 21.333,
+    "widthFeet": 5.833,
+    "price": 13900,
+    "gif": "DHV-Full-wPole-370px-X-1200px.gif",
+    "thumb": "thumbs/double-helix-vertical.png"
+  },
+  {
+    "id": "double-helix-vertical-x-large",
+    "name": "Double Helix Vertical — X-Large",
+    "heightFeet": 10,
+    "widthFeet": 2.917,
+    "price": 2650,
+    "gif": "DHV-Full-wPole-370px-X-1200px.gif",
+    "thumb": "thumbs/double-helix-vertical.png"
+  },
+  {
+    "id": "double-spinner-gyro-max",
+    "name": "Double Spinner — Gyro-Max",
+    "heightFeet": 21.083,
+    "widthFeet": 9.5,
+    "price": 39550,
+    "gif": "DoubleSpinnerFullwPole450x1300.gif",
+    "thumb": "thumbs/double-spinner.png"
+  },
+  {
+    "id": "double-spinner-huge",
+    "name": "Double Spinner — Huge",
+    "heightFeet": 15.5,
+    "widthFeet": 6,
+    "price": 11600,
+    "gif": "DoubleSpinnerFullwPole450x1300.gif",
+    "thumb": "thumbs/double-spinner.png"
+  },
+  {
+    "id": "double-spinner-large",
+    "name": "Double Spinner — Large",
+    "heightFeet": 7.167,
+    "widthFeet": 2.583,
+    "price": 2300,
+    "gif": "DoubleSpinnerFullwPole450x1300.gif",
+    "thumb": "thumbs/double-spinner.png"
+  },
+  {
+    "id": "double-spinner-sub-huge",
+    "name": "Double Spinner — Sub-Huge",
+    "heightFeet": 11.833,
+    "widthFeet": 4.667,
+    "price": 6100,
+    "gif": "DoubleSpinnerFullwPole450x1300.gif",
+    "thumb": "thumbs/double-spinner.png"
+  },
+  {
+    "id": "double-spinner-x-huge",
+    "name": "Double Spinner — X-Huge",
+    "heightFeet": 19.333,
+    "widthFeet": 7.333,
+    "price": 21400,
+    "gif": "DoubleSpinnerFullwPole450x1300.gif",
+    "thumb": "thumbs/double-spinner.png"
+  },
+  {
+    "id": "double-spinner-x-large",
+    "name": "Double Spinner — X-Large",
+    "heightFeet": 9.25,
+    "widthFeet": 3.75,
+    "price": 3300,
+    "gif": "DoubleSpinnerFullwPole450x1300.gif",
+    "thumb": "thumbs/double-spinner.png"
+  },
+  {
+    "id": "eclipse-large",
+    "name": "Eclipse — Large",
+    "heightFeet": 6.167,
+    "widthFeet": 1.667,
+    "price": 1100,
+    "gif": "EclipseFullwPole370x1600.gif",
+    "thumb": "thumbs/eclipse.png"
+  },
+  {
+    "id": "eclipse-x-large",
+    "name": "Eclipse — X-Large",
+    "heightFeet": 9,
+    "widthFeet": 2.5,
+    "price": 1900,
+    "gif": "EclipseFullwPole370x1600.gif",
+    "thumb": "thumbs/eclipse.png"
+  },
+  {
+    "id": "elements-air",
+    "name": "Elements — Air",
+    "heightFeet": 6.25,
+    "widthFeet": 2.5,
+    "price": 475,
+    "gif": "ElementAirFullwPole450x1400.gif",
+    "thumb": "thumbs/elements-air.png"
+  },
+  {
+    "id": "elements-earth",
+    "name": "Elements — Earth",
+    "heightFeet": 5.667,
+    "widthFeet": 2.417,
+    "price": 700,
+    "gif": "ElementEarthFullwPole475x1400.gif",
+    "thumb": "thumbs/elements-earth.png"
+  },
+  {
+    "id": "elements-fire",
+    "name": "Elements — Fire",
+    "heightFeet": 5.167,
+    "widthFeet": 2.167,
+    "price": 700,
+    "gif": "ElementFireFullwPole425x1450.gif",
+    "thumb": "thumbs/elements-fire.png"
+  },
+  {
+    "id": "elements-grouping",
+    "name": "Elements — Grouping (all 4)",
+    "heightFeet": 6.25,
+    "widthFeet": 4.808,
+    "price": 2575,
+    "gif": "ElementGroupingFullwPole1000x1300.gif",
+    "thumb": "thumbs/elements-grouping.png"
+  },
+  {
+    "id": "elements-water",
+    "name": "Elements — Water",
+    "heightFeet": 4.833,
+    "widthFeet": 2.5,
+    "price": 700,
+    "gif": "ElementWaterFullwPole465x1500.gif",
+    "thumb": "thumbs/elements-water.png"
+  },
+  {
+    "id": "elements-of-the-universe-x-large",
+    "name": "Elements of the Universe — X-Large",
+    "heightFeet": 11.333,
+    "widthFeet": 4.583,
+    "price": 4500,
+    "gif": "EOUFullwPole575x1200.gif",
+    "thumb": "thumbs/elements-of-the-universe.png"
+  },
+  {
+    "id": "fleur-de-lis-large",
+    "name": "Fleur-de-Lis — Large",
+    "heightFeet": 5.75,
+    "widthFeet": 2.583,
+    "price": 2100,
+    "gif": "FleurFullwPole584x1700.gif",
+    "thumb": "thumbs/fleur-de-lis.png"
+  },
+  {
+    "id": "garden-of-ginger-x-large",
+    "name": "Garden of Ginger — X-Large",
+    "heightFeet": 11.417,
+    "widthFeet": 3.75,
+    "price": 5850,
+    "gif": "GOGFullwPole430x1200.gif",
+    "thumb": "thumbs/garden-of-ginger.png"
+  },
+  {
+    "id": "gemini-x-large",
+    "name": "Gemini — X-Large",
+    "heightFeet": 10.417,
+    "widthFeet": 4.083,
+    "price": 5300,
+    "gif": "GeminiFullwPole465x1200.gif",
+    "thumb": "thumbs/gemini.png"
+  },
+  {
+    "id": "guardian-angel-medium",
+    "name": "Guardian Angel — Medium",
+    "heightFeet": 5.417,
+    "widthFeet": 2.167,
+    "price": 1100,
+    "gif": "GuardianAngelFullwPole594x2000.gif",
+    "thumb": "thumbs/guardian-angel.png"
+  },
+  {
+    "id": "lotus-large",
+    "name": "Lotus — Large",
+    "heightFeet": 3.417,
+    "widthFeet": 2.167,
+    "price": 1800,
+    "gif": "LotusFullwPole660x2300.gif",
+    "thumb": "thumbs/lotus.png"
+  },
+  {
+    "id": "lotus-x-large",
+    "name": "Lotus — X-Large",
+    "heightFeet": 5.417,
+    "widthFeet": 3.167,
+    "price": 2650,
+    "gif": "LotusFullwPole660x2300.gif",
+    "thumb": "thumbs/lotus.png"
+  },
+  {
+    "id": "meridian-large",
+    "name": "Meridian — Large",
+    "heightFeet": 6.75,
+    "widthFeet": 1.75,
+    "price": 1100,
+    "gif": "MeridianFullwPole375x1500.gif",
+    "thumb": "thumbs/meridian.png"
+  },
+  {
+    "id": "meridian-x-large",
+    "name": "Meridian — X-Large",
+    "heightFeet": 9,
+    "widthFeet": 2.667,
+    "price": 2300,
+    "gif": "MeridianFullwPole375x1500.gif",
+    "thumb": "thumbs/meridian.png"
+  },
+  {
+    "id": "mirinda-ii",
+    "name": "Mirinda II",
+    "heightFeet": 6.333,
+    "widthFeet": 3.083,
+    "price": 900,
+    "gif": "MirindaIIwPole500x1400.gif",
+    "thumb": "thumbs/mirinda-ii.png"
+  },
+  {
+    "id": "mirinda-iii",
+    "name": "Mirinda III",
+    "heightFeet": 6.667,
+    "widthFeet": 3.083,
+    "price": 1050,
+    "gif": "MirindaIIIFullwPole500x1400.gif",
+    "thumb": "thumbs/mirinda-iii.png"
+  },
+  {
+    "id": "mirinda-iv",
+    "name": "Mirinda IV",
+    "heightFeet": 7.583,
+    "widthFeet": 3.083,
+    "price": 1200,
+    "thumb": "thumbs/mirinda-iv.png",
+    "image": "Mirinda_IV_L.png"
+  },
+  {
+    "id": "nautilus-large",
+    "name": "Nautilus — Large",
+    "heightFeet": 5.5,
+    "widthFeet": 1.833,
+    "price": 1200,
+    "gif": "NautilusFullwPole415x1600.gif",
+    "thumb": "thumbs/nautilus.png"
+  },
+  {
+    "id": "nebula-large",
+    "name": "Nebula — Large",
+    "heightFeet": 6.75,
+    "widthFeet": 2.167,
+    "price": 1750,
+    "gif": "NebualFullwPole425x1500.gif",
+    "thumb": "thumbs/nebula.png"
+  },
+  {
+    "id": "nebula-x-large",
+    "name": "Nebula — X-Large",
+    "heightFeet": 9,
+    "widthFeet": 3.5,
+    "price": 2550,
+    "gif": "NebualFullwPole425x1500.gif",
+    "thumb": "thumbs/nebula.png"
+  },
+  {
+    "id": "ponderosa-large",
+    "name": "Ponderosa — Large",
+    "heightFeet": 6.583,
+    "widthFeet": 2.75,
+    "price": 2000,
+    "gif": "PonderosaFullWPole490x1400.gif",
+    "thumb": "thumbs/ponderosa.png"
+  },
+  {
+    "id": "ponderosa-small",
+    "name": "Ponderosa — Small",
+    "heightFeet": 5,
+    "widthFeet": 2,
+    "price": 1100,
+    "gif": "PonderosaFullWPole490x1400.gif",
+    "thumb": "thumbs/ponderosa.png"
+  },
+  {
+    "id": "ponderosa-x-large",
+    "name": "Ponderosa — X-Large",
+    "heightFeet": 7.417,
+    "widthFeet": 3.917,
+    "price": 4350,
+    "gif": "PonderosaFullWPole490x1400.gif",
+    "thumb": "thumbs/ponderosa.png"
+  },
+  {
+    "id": "red-ginger-small",
+    "name": "Red Ginger — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.417,
+    "price": 1300,
+    "gif": "RedGingerFullwPole300x1600.gif",
+    "thumb": "thumbs/red-ginger.png"
+  },
+  {
+    "id": "red-ginger-x-large",
+    "name": "Red Ginger — X-Large",
+    "heightFeet": 6.417,
+    "widthFeet": 2.417,
+    "price": 2850,
+    "gif": "RedGingerFullwPole300x1600.gif",
+    "thumb": "thumbs/red-ginger.png"
+  },
+  {
+    "id": "sail-large",
+    "name": "Sail — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 3.333,
+    "price": 1650,
+    "gif": "SailFullwPole550x1200.gif",
+    "thumb": "thumbs/sail.png"
+  },
+  {
+    "id": "sail-medium",
+    "name": "Sail — Medium",
+    "heightFeet": 6.583,
+    "widthFeet": 2.75,
+    "price": 1200,
+    "gif": "SailFullwPole550x1200.gif",
+    "thumb": "thumbs/sail.png"
+  },
+  {
+    "id": "sail-small",
+    "name": "Sail — Small",
+    "heightFeet": 5,
+    "widthFeet": 2.25,
+    "price": 800,
+    "gif": "SailFullwPole550x1200.gif",
+    "thumb": "thumbs/sail.png"
+  },
+  {
+    "id": "sail-x-large",
+    "name": "Sail — X-Large",
+    "heightFeet": 10,
+    "widthFeet": 4.083,
+    "price": 2750,
+    "gif": "SailFullwPole550x1200.gif",
+    "thumb": "thumbs/sail.png"
+  },
+  {
+    "id": "schooner-large",
+    "name": "Schooner — Large",
+    "heightFeet": 6.583,
+    "widthFeet": 2,
+    "price": 1250,
+    "gif": "SchoonerFullwPole400x1500.gif",
+    "thumb": "thumbs/schooner.png"
+  },
+  {
+    "id": "shamrock-large",
+    "name": "Shamrock — Large",
+    "heightFeet": 7.5,
+    "widthFeet": 2.5,
+    "price": 2600,
+    "gif": "ShamrockFullwPole480x1250.gif",
+    "thumb": "thumbs/shamrock.png"
+  },
+  {
+    "id": "single-helix-oval-large",
+    "name": "Single Helix Oval — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 2.333,
+    "price": 2250,
+    "gif": "SHOFullwPole400x1500.gif",
+    "thumb": "thumbs/single-helix-oval.png"
+  },
+  {
+    "id": "single-helix-oval-medium",
+    "name": "Single Helix Oval — Medium",
+    "heightFeet": 6.583,
+    "widthFeet": 2,
+    "price": 1450,
+    "gif": "SHOFullwPole400x1500.gif",
+    "thumb": "thumbs/single-helix-oval.png"
+  },
+  {
+    "id": "single-helix-oval-small",
+    "name": "Single Helix Oval — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.333,
+    "price": 1000,
+    "gif": "SHOFullwPole400x1500.gif",
+    "thumb": "thumbs/single-helix-oval.png"
+  },
+  {
+    "id": "single-helix-oval-sub-huge",
+    "name": "Single Helix Oval — Sub-Huge",
+    "heightFeet": 13.417,
+    "widthFeet": 4.417,
+    "price": 5050,
+    "gif": "SHOFullwPole400x1500.gif",
+    "thumb": "thumbs/single-helix-oval.png"
+  },
+  {
+    "id": "single-helix-oval-x-large",
+    "name": "Single Helix Oval — X-Large",
+    "heightFeet": 10,
+    "widthFeet": 3,
+    "price": 3350,
+    "gif": "SHOFullwPole400x1500.gif",
+    "thumb": "thumbs/single-helix-oval.png"
+  },
+  {
+    "id": "single-helix-star-medium",
+    "name": "Single Helix Star — Medium",
+    "heightFeet": 6.583,
+    "widthFeet": 2,
+    "price": 1450,
+    "gif": "SHSFullwPole400x1500.gif",
+    "thumb": "thumbs/single-helix-star.png"
+  },
+  {
+    "id": "single-helix-star-small",
+    "name": "Single Helix Star — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.333,
+    "price": 1000,
+    "gif": "SHSFullwPole400x1500.gif",
+    "thumb": "thumbs/single-helix-star.png"
+  },
+  {
+    "id": "single-helix-star-sub-huge",
+    "name": "Single Helix Star — Sub-Huge",
+    "heightFeet": 13.417,
+    "widthFeet": 4.417,
+    "price": 5050,
+    "gif": "SHSFullwPole400x1500.gif",
+    "thumb": "thumbs/single-helix-star.png"
+  },
+  {
+    "id": "single-helix-star-x-large",
+    "name": "Single Helix Star — X-Large",
+    "heightFeet": 10,
+    "widthFeet": 3,
+    "price": 3350,
+    "gif": "SHSFullwPole400x1500.gif",
+    "thumb": "thumbs/single-helix-star.png"
+  },
+  {
+    "id": "spring-large",
+    "name": "Spring — Large",
+    "heightFeet": 6.583,
+    "widthFeet": 2,
+    "price": 1500,
+    "gif": "SpringFullwPole406x1500.gif",
+    "thumb": "thumbs/spring.png"
+  },
+  {
+    "id": "star-dancer-horizontal-huge",
+    "name": "Star Dancer Horizontal — Huge",
+    "heightFeet": 16.833,
+    "widthFeet": 5.667,
+    "price": 6900,
+    "gif": "SDHFullwPole360x1200.gif",
+    "thumb": "thumbs/star-dancer-horizontal.png"
+  },
+  {
+    "id": "star-dancer-horizontal-large",
+    "name": "Star Dancer Horizontal — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 2.167,
+    "price": 1650,
+    "gif": "SDHFullwPole360x1200.gif",
+    "thumb": "thumbs/star-dancer-horizontal.png"
+  },
+  {
+    "id": "star-dancer-horizontal-medium",
+    "name": "Star Dancer Horizontal — Medium",
+    "heightFeet": 6.583,
+    "widthFeet": 2.167,
+    "price": 1200,
+    "gif": "SDHFullwPole360x1200.gif",
+    "thumb": "thumbs/star-dancer-horizontal.png"
+  },
+  {
+    "id": "star-dancer-horizontal-small",
+    "name": "Star Dancer Horizontal — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.833,
+    "price": 800,
+    "gif": "SDHFullwPole360x1200.gif",
+    "thumb": "thumbs/star-dancer-horizontal.png"
+  },
+  {
+    "id": "star-dancer-horizontal-sub-huge",
+    "name": "Star Dancer Horizontal — Sub-Huge",
+    "heightFeet": 13.417,
+    "widthFeet": 4.167,
+    "price": 4600,
+    "gif": "SDHFullwPole360x1200.gif",
+    "thumb": "thumbs/star-dancer-horizontal.png"
+  },
+  {
+    "id": "star-dancer-horizontal-x-huge",
+    "name": "Star Dancer Horizontal — X-Huge",
+    "heightFeet": 21.333,
+    "widthFeet": 6.583,
+    "price": 13900,
+    "gif": "SDHFullwPole360x1200.gif",
+    "thumb": "thumbs/star-dancer-horizontal.png"
+  },
+  {
+    "id": "star-dancer-horizontal-x-large",
+    "name": "Star Dancer Horizontal — X-Large",
+    "heightFeet": 10,
+    "widthFeet": 3.25,
+    "price": 2650,
+    "gif": "SDHFullwPole360x1200.gif",
+    "thumb": "thumbs/star-dancer-horizontal.png"
+  },
+  {
+    "id": "star-dancer-vertical-huge",
+    "name": "Star Dancer Vertical — Huge",
+    "heightFeet": 16.833,
+    "widthFeet": 5.667,
+    "price": 6900,
+    "gif": "SDVFullwPole365x1200.gif",
+    "thumb": "thumbs/star-dancer-vertical.png"
+  },
+  {
+    "id": "star-dancer-vertical-large",
+    "name": "Star Dancer Vertical — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 2.25,
+    "price": 1650,
+    "gif": "SDVFullwPole365x1200.gif",
+    "thumb": "thumbs/star-dancer-vertical.png"
+  },
+  {
+    "id": "star-dancer-vertical-medium",
+    "name": "Star Dancer Vertical — Medium",
+    "heightFeet": 6.583,
+    "widthFeet": 1.917,
+    "price": 1200,
+    "gif": "SDVFullwPole365x1200.gif",
+    "thumb": "thumbs/star-dancer-vertical.png"
+  },
+  {
+    "id": "star-dancer-vertical-small",
+    "name": "Star Dancer Vertical — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.667,
+    "price": 800,
+    "gif": "SDVFullwPole365x1200.gif",
+    "thumb": "thumbs/star-dancer-vertical.png"
+  },
+  {
+    "id": "star-dancer-vertical-sub-huge",
+    "name": "Star Dancer Vertical — Sub-Huge",
+    "heightFeet": 13.417,
+    "widthFeet": 3.833,
+    "price": 4600,
+    "gif": "SDVFullwPole365x1200.gif",
+    "thumb": "thumbs/star-dancer-vertical.png"
+  },
+  {
+    "id": "star-dancer-vertical-x-huge",
+    "name": "Star Dancer Vertical — X-Huge",
+    "heightFeet": 21.333,
+    "widthFeet": 5.833,
+    "price": 13900,
+    "gif": "SDVFullwPole365x1200.gif",
+    "thumb": "thumbs/star-dancer-vertical.png"
+  },
+  {
+    "id": "star-dancer-vertical-x-large",
+    "name": "Star Dancer Vertical — X-Large",
+    "heightFeet": 10,
+    "widthFeet": 2.917,
+    "price": 2650,
+    "gif": "SDVFullwPole365x1200.gif",
+    "thumb": "thumbs/star-dancer-vertical.png"
+  },
+  {
+    "id": "stream-large",
+    "name": "Stream — Large",
+    "heightFeet": 6.667,
+    "widthFeet": 2.5,
+    "price": 900,
+    "gif": "StreamFullwPole550x1500.gif",
+    "thumb": "thumbs/stream.png"
+  },
+  {
+    "id": "stream-x-large",
+    "name": "Stream — X-Large",
+    "heightFeet": 8.167,
+    "widthFeet": 4,
+    "price": 1750,
+    "gif": "StreamFullwPole550x1500.gif",
+    "thumb": "thumbs/stream.png"
+  },
+  {
+    "id": "tulip-large",
+    "name": "Tulip — Large",
+    "heightFeet": 5.167,
+    "widthFeet": 1.333,
+    "price": 1350,
+    "gif": "TulipFullwPole350x2000.gif",
+    "thumb": "thumbs/tulip.png"
+  },
+  {
+    "id": "twister-oval-gyro-max",
+    "name": "Twister Oval — Gyro-Max",
+    "heightFeet": 28.083,
+    "widthFeet": 7.583,
+    "price": 39550,
+    "gif": "TwisterOvalFullWPole325x1200.gif",
+    "thumb": "thumbs/twister-oval.png"
+  },
+  {
+    "id": "twister-oval-huge",
+    "name": "Twister Oval — Huge",
+    "heightFeet": 18.083,
+    "widthFeet": 5.417,
+    "price": 7700,
+    "gif": "TwisterOvalFullWPole325x1200.gif",
+    "thumb": "thumbs/twister-oval.png"
+  },
+  {
+    "id": "twister-oval-large",
+    "name": "Twister Oval — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 2,
+    "price": 2100,
+    "gif": "TwisterOvalFullWPole325x1200.gif",
+    "thumb": "thumbs/twister-oval.png"
+  },
+  {
+    "id": "twister-oval-small",
+    "name": "Twister Oval — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.417,
+    "price": 1100,
+    "gif": "TwisterOvalFullWPole325x1200.gif",
+    "thumb": "thumbs/twister-oval.png"
+  },
+  {
+    "id": "twister-oval-sub-huge",
+    "name": "Twister Oval — Sub-Huge",
+    "heightFeet": 14.75,
+    "widthFeet": 4.167,
+    "price": 5500,
+    "gif": "TwisterOvalFullWPole325x1200.gif",
+    "thumb": "thumbs/twister-oval.png"
+  },
+  {
+    "id": "twister-oval-x-huge",
+    "name": "Twister Oval — X-Huge",
+    "heightFeet": 23.083,
+    "widthFeet": 6.167,
+    "price": 21400,
+    "gif": "TwisterOvalFullWPole325x1200.gif",
+    "thumb": "thumbs/twister-oval.png"
+  },
+  {
+    "id": "twister-oval-x-large",
+    "name": "Twister Oval — X-Large",
+    "heightFeet": 11.25,
+    "widthFeet": 2.583,
+    "price": 3750,
+    "gif": "TwisterOvalFullWPole325x1200.gif",
+    "thumb": "thumbs/twister-oval.png"
+  },
+  {
+    "id": "twister-star-huge",
+    "name": "Twister Star — Huge",
+    "heightFeet": 18.083,
+    "widthFeet": 5.417,
+    "price": 7700,
+    "gif": "TwisterStarFullwPole330x1200.gif",
+    "thumb": "thumbs/twister-star.png"
+  },
+  {
+    "id": "twister-star-large",
+    "name": "Twister Star — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 2,
+    "price": 2100,
+    "gif": "TwisterStarFullwPole330x1200.gif",
+    "thumb": "thumbs/twister-star.png"
+  },
+  {
+    "id": "twister-star-small",
+    "name": "Twister Star — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.417,
+    "price": 1100,
+    "gif": "TwisterStarFullwPole330x1200.gif",
+    "thumb": "thumbs/twister-star.png"
+  },
+  {
+    "id": "twister-star-sub-huge",
+    "name": "Twister Star — Sub-Huge",
+    "heightFeet": 14.75,
+    "widthFeet": 4.167,
+    "price": 5500,
+    "gif": "TwisterStarFullwPole330x1200.gif",
+    "thumb": "thumbs/twister-star.png"
+  },
+  {
+    "id": "twister-star-x-huge",
+    "name": "Twister Star — X-Huge",
+    "heightFeet": 23.083,
+    "widthFeet": 6.167,
+    "price": 21400,
+    "gif": "TwisterStarFullwPole330x1200.gif",
+    "thumb": "thumbs/twister-star.png"
+  },
+  {
+    "id": "twister-star-x-large",
+    "name": "Twister Star — X-Large",
+    "heightFeet": 11.25,
+    "widthFeet": 2.583,
+    "price": 3750,
+    "gif": "TwisterStarFullwPole330x1200.gif",
+    "thumb": "thumbs/twister-star.png"
+  },
+  {
+    "id": "wave-large",
+    "name": "Wave — Large",
+    "heightFeet": 8.5,
+    "widthFeet": 1.25,
+    "price": 1450,
+    "gif": "WavePair01FullwPole351x1200.gif",
+    "thumb": "thumbs/wave.png"
+  },
+  {
+    "id": "wave-x-large",
+    "name": "Wave — X-Large",
+    "heightFeet": 11.417,
+    "widthFeet": 2,
+    "price": 2750,
+    "gif": "WavePair01FullwPole351x1200.gif",
+    "thumb": "thumbs/wave.png"
+  },
+  {
+    "id": "wind-dancer-large",
+    "name": "Wind Dancer — Large",
+    "heightFeet": 7.667,
+    "widthFeet": 2.083,
+    "price": 1650,
+    "gif": "WindDancerFullwPole350x1600.gif",
+    "thumb": "thumbs/wind-dancer.png"
+  },
+  {
+    "id": "wind-dancer-small",
+    "name": "Wind Dancer — Small",
+    "heightFeet": 5,
+    "widthFeet": 1.583,
+    "price": 800,
+    "gif": "WindDancerFullwPole350x1600.gif",
+    "thumb": "thumbs/wind-dancer.png"
+  },
+  {
+    "id": "windflower-large",
+    "name": "Windflower — Large",
+    "heightFeet": 5.5,
+    "widthFeet": 2.5,
+    "price": 1200,
+    "gif": "WindFlowerFullWPole576x1800.gif",
+    "thumb": "thumbs/windflower.png"
   }
 ]

@@ -1,30 +1,47 @@
 // Compositing and rendering.
 //
-// Owns the render loop. Draws three layers each frame:
+// Owns the render loop. Each frame draws:
 //   1) landscape photo (scaled to fit canvas, letterboxed)
-//   2) optional ground shadow under the sculpture
-//   3) the sculpture (from a <video> or <img>), optionally chroma-keyed
+//   2) any number of placed sculptures, each with optional ground shadow,
+//      optionally chroma-keyed if the source is MP4-without-alpha
+//   3) calibration overlays
+//   4) a subtle selection outline on the currently-selected sculpture
 //
-// Also handles interaction: calibration overlays (two-point line + preset
-// vertical line) and dragging the sculpture.
+// Sculpture position is stored in IMAGE-pixel coords (not feet) so that we
+// stay neutral to calibration mode — perspective (depth-varying px/ft)
+// would otherwise require mapping feet back and forth constantly.
+
+import { getEstimator, DEFAULT_ESTIMATOR_ID, ESTIMATORS } from "./estimators/index.js";
 
 export function createStage(canvas) {
   const ctx = canvas.getContext("2d", { willReadFrequently: false });
 
   const state = {
-    photo: null,              // HTMLImageElement
-    photoFit: null,           // { dx, dy, dw, dh, scale } — how the photo is laid out on the canvas
-    sculpture: null,          // { meta, source: {kind, el}, position: {xFeet, yFeet}, flip, shadow }
-    calibOverlay: null,       // { kind: "two-point" | "preset", ... }
-    pixelsPerFoot: null,
-    chroma: null,             // offscreen canvas for chroma-key pass, lazy-init
+    photo: null,             // HTMLImageElement
+    photoFit: null,          // { dx, dy, dw, dh, scale }
+    sculptures: [],          // [{ id, meta, source, position, flip, shadow }, ...]
+    selectedId: null,
+    calibration: {
+      // Every entry is a user-marked reference: two clicks + known real
+      // height in feet. 1 ref → constant ppf; 2+ refs → depth-aware fit.
+      refs: [],
+    },
+    calibOverlay: null,      // active calibration UI
+    chroma: null,            // lazy offscreen canvas for chroma-key pass
+    estimatorId: DEFAULT_ESTIMATOR_ID,
+    estimatorModel: null,    // { pixelsPerFootAt, diagnostics } (rebuilt when refs change)
+    estimatorOptions: { rejectOutliers: true },
+    exportMode: false,       // when true, skip all UI chrome (ref markers,
+                             // selection outlines, resize handles, tooltips)
   };
+
+  let nextId = 1;
+  let nextRefId = 1;
 
   // --- layout -------------------------------------------------------------
 
   function fitPhoto() {
     if (!state.photo) return;
-    // Match backing store to displayed pixels for crisp output.
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = Math.round(rect.width * dpr);
@@ -57,39 +74,149 @@ export function createStage(canvas) {
     return { x: (ev.clientX - rect.left) * dpr, y: (ev.clientY - rect.top) * dpr };
   }
 
-  // --- sculpture ----------------------------------------------------------
+  // --- calibration --------------------------------------------------------
+  //
+  // The app has one scale model: a list of user-clicked references, each
+  // with a known real-world height. `pixelsPerFootAt(y)` delegates to the
+  // active estimator (see js/estimators/). A single ref produces a
+  // constant ppf; 2+ refs enable the depth-aware fit.
 
-  // Default-place a newly selected sculpture roughly centered, sitting on the
-  // ground approximately 3/4 down the image.
+  function rebuildEstimatorModel() {
+    const c = state.calibration;
+    if (c.refs.length === 0) {
+      state.estimatorModel = null;
+      return;
+    }
+    const est = getEstimator(state.estimatorId);
+    const ctx = {
+      imageHeight: state.photo ? state.photo.naturalHeight : canvas.height,
+      ...state.estimatorOptions,
+    };
+    state.estimatorModel = est.build(c.refs, ctx);
+  }
+
+  function setEstimatorOption(key, value) {
+    state.estimatorOptions[key] = value;
+    rebuildEstimatorModel();
+  }
+
+  function getEstimatorOptions() {
+    return { ...state.estimatorOptions };
+  }
+
+  function pixelsPerFootAt(imageY) {
+    if (state.calibration.refs.length === 0) return null;
+    if (!state.estimatorModel) rebuildEstimatorModel();
+    return state.estimatorModel ? state.estimatorModel.pixelsPerFootAt(imageY) : null;
+  }
+
+  function hasCalibration() {
+    return state.calibration.refs.length > 0;
+  }
+
+  function makeRefRecord(p1, p2, knownFeet) {
+    return { id: nextRefId++, p1, p2, knownFeet };
+  }
+
+  function addPerspectiveRef(p1, p2, knownFeet) {
+    state.calibration.refs.push(makeRefRecord(p1, p2, knownFeet));
+    rebuildEstimatorModel();
+  }
+
+  function clearCalibration() {
+    state.calibration = { refs: [] };
+    state.estimatorModel = null;
+  }
+
+  function removePerspectiveRef(idx) {
+    state.calibration.refs.splice(idx, 1);
+    if (state.calibration.refs.length === 0) {
+      state.estimatorModel = null;
+    } else {
+      rebuildEstimatorModel();
+    }
+  }
+
+  function setEstimator(id) {
+    state.estimatorId = id;
+    rebuildEstimatorModel();
+  }
+
+  function listEstimators() {
+    return ESTIMATORS.map((e) => ({ id: e.id, name: e.name, short: e.short }));
+  }
+
+  function getEstimatorDiagnostics() {
+    return state.estimatorModel?.diagnostics || null;
+  }
+
+  // --- sculptures ---------------------------------------------------------
+
   function defaultPosition() {
-    if (!state.photo || !state.pixelsPerFoot) return { xFeet: 0, yFeet: 0 };
-    const imgW = state.photo.naturalWidth;
-    const imgH = state.photo.naturalHeight;
+    if (!state.photo) return { imageX: 0, imageY: 0 };
     return {
-      xFeet: (imgW / 2) / state.pixelsPerFoot,
-      yFeet: (imgH * 0.75) / state.pixelsPerFoot,
+      imageX: state.photo.naturalWidth / 2,
+      imageY: state.photo.naturalHeight * 0.75,
     };
   }
 
-  function setSculpture(meta, source) {
-    state.sculpture = {
+  // Add a new sculpture. Returns the new entry so callers can push it into
+  // an undo stack.
+  function addSculpture(meta, source) {
+    const s = {
+      id: nextId++,
       meta,
-      source,                       // { kind: "mp4"|"gif", el: HTMLVideoElement|HTMLImageElement }
+      source,
       position: defaultPosition(),
       flip: false,
       shadow: true,
+      scale: 1.0, // 1.0 = auto-scaled by calibration; user-resize overrides
     };
+    state.sculptures.push(s);
+    state.selectedId = s.id;
+    return s;
   }
 
-  function clearSculpture() { state.sculpture = null; }
-
-  function setFlip(v) { if (state.sculpture) state.sculpture.flip = v; }
-  function setShadow(v) { if (state.sculpture) state.sculpture.shadow = v; }
-
-  function setPixelsPerFoot(ppf) {
-    state.pixelsPerFoot = ppf;
-    if (state.sculpture) state.sculpture.position = defaultPosition();
+  function setSelectedScale(scale) {
+    const s = getSelected();
+    if (s) s.scale = Math.max(0.1, scale);
   }
+
+  function resetSelectedScale() {
+    const s = getSelected();
+    if (!s) return null;
+    const prev = s.scale;
+    s.scale = 1.0;
+    return prev;
+  }
+
+  // Re-insert a previously-removed sculpture. Used by undo.
+  function restoreSculpture(s, atIndex) {
+    const idx = atIndex == null ? state.sculptures.length : atIndex;
+    state.sculptures.splice(idx, 0, s);
+    state.selectedId = s.id;
+  }
+
+  function removeSculpture(id) {
+    const idx = state.sculptures.findIndex((s) => s.id === id);
+    if (idx < 0) return null;
+    const [removed] = state.sculptures.splice(idx, 1);
+    if (state.selectedId === id) {
+      state.selectedId = state.sculptures.length
+        ? state.sculptures[Math.max(0, idx - 1)].id
+        : null;
+    }
+    return { sculpture: removed, index: idx };
+  }
+
+  function selectSculpture(id) { state.selectedId = id; }
+
+  function getSelected() {
+    return state.sculptures.find((s) => s.id === state.selectedId) || null;
+  }
+
+  function setFlip(v) { const s = getSelected(); if (s) s.flip = v; }
+  function setShadow(v) { const s = getSelected(); if (s) s.shadow = v; }
 
   function setPhoto(img) {
     state.photo = img;
@@ -100,79 +227,143 @@ export function createStage(canvas) {
 
   function drawPhoto() {
     const f = state.photoFit;
-    if (!state.photo || !f) {
-      ctx.fillStyle = "#000";
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      return;
-    }
     ctx.fillStyle = "#000";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    ctx.drawImage(state.photo, f.dx, f.dy, f.dw, f.dh);
+    if (state.photo && f) ctx.drawImage(state.photo, f.dx, f.dy, f.dw, f.dh);
   }
 
   function sourceSize(src) {
-    if (src.kind === "mp4") {
-      return { w: src.el.videoWidth || 1, h: src.el.videoHeight || 1 };
-    }
+    if (src.kind === "mp4") return { w: src.el.videoWidth || 1, h: src.el.videoHeight || 1 };
     return { w: src.el.naturalWidth || 1, h: src.el.naturalHeight || 1 };
   }
 
-  function drawSculpture() {
-    const s = state.sculpture;
-    if (!s || !state.pixelsPerFoot || !state.photoFit) return;
+  const RESIZE_HANDLE_R = 8;
 
-    const { w: srcW, h: srcH } = sourceSize(s.source);
-    if (!srcW || !srcH) return;
+  // Hit-test: is a canvas point on the corner resize handle of the selected
+  // sculpture? Handle is a square at the top-right corner of the draw box.
+  function isOnResizeHandle(cx, cy) {
+    const s = getSelected();
+    if (!s) return false;
+    const b = sculptureDrawBox(s);
+    if (!b) return false;
+    const hx = b.visX + b.visW, hy = b.visY;
+    return (
+      cx >= hx - RESIZE_HANDLE_R - 2 && cx <= hx + RESIZE_HANDLE_R + 2 &&
+      cy >= hy - RESIZE_HANDLE_R - 2 && cy <= hy + RESIZE_HANDLE_R + 2
+    );
+  }
 
-    const hFeet = s.meta.heightFeet;
-    const imgHeightPx = hFeet * state.pixelsPerFoot;
-    const imgWidthPx = imgHeightPx * (srcW / srcH);
-
-    // Convert image-pixel space to canvas space (via photoFit scale)
+  function sculptureDrawBox(s) {
+    const ppf = pixelsPerFootAt(s.position.imageY);
     const f = state.photoFit;
-    const drawH = imgHeightPx * f.scale;
-    const drawW = imgWidthPx * f.scale;
+    if (!ppf || !f) return null;
+    const { w: srcW, h: srcH } = sourceSize(s.source);
+    if (!srcW || !srcH) return null;
 
-    // Position is in image-feet. Bottom-center of sculpture sits at that point.
-    const pos = imageToCanvas(s.position.xFeet * state.pixelsPerFoot, s.position.yFeet * state.pixelsPerFoot);
-    const drawX = pos.x - drawW / 2;
-    const drawY = pos.y - drawH;
+    // Use the tight visible bounds of the source (computed at load time)
+    // so heightFeet maps to the *visible* sculpture, not the whole canvas.
+    const vis = s.source.el.visibleBounds;
+    const visMinX = vis ? vis.minX : 0;
+    const visMinY = vis ? vis.minY : 0;
+    const visMaxX = vis ? vis.maxX : srcW - 1;
+    const visMaxY = vis ? vis.maxY : srcH - 1;
+    const visH = visMaxY - visMinY + 1;
+    const visCenterXFrac = (visMinX + visMaxX + 1) / (2 * srcW);
+    const visBottomYFrac = (visMaxY + 1) / srcH;
 
-    // Shadow
-    if (s.shadow) {
-      ctx.save();
-      ctx.globalAlpha = 0.35;
-      ctx.fillStyle = "#000";
-      ctx.beginPath();
-      ctx.ellipse(pos.x, pos.y, drawW * 0.45, drawH * 0.04, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-    }
+    const scale = s.scale || 1;
+    // Scale the full source so the visible sculpture is heightFeet tall.
+    const imgScale = (s.meta.heightFeet * ppf * scale) / visH;
+    const drawH = srcH * imgScale * f.scale;
+    const drawW = srcW * imgScale * f.scale;
 
-    // The source (video or img). If it's an MP4 without alpha and a chromaKey
-    // is configured, do a chroma-key pass via an offscreen canvas.
-    const hasChroma = s.source.kind === "mp4" && !s.meta.mp4HasAlpha && s.meta.chromaKey;
-    const drawFn = (el) => {
+    const anchor = imageToCanvas(s.position.imageX, s.position.imageY);
+    // Position the full source so the visible bottom lands on the anchor.
+    const drawY = anchor.y - visBottomYFrac * drawH;
+    const drawX = anchor.x - visCenterXFrac * drawW;
+
+    // Visible sub-rect in canvas coords (selection outline + hit-test + shadow)
+    const visX = drawX + (visMinX / srcW) * drawW;
+    const visY = drawY + (visMinY / srcH) * drawH;
+    const visW = ((visMaxX - visMinX + 1) / srcW) * drawW;
+    const visHC = (visH / srcH) * drawH;
+
+    return {
+      x: drawX, y: drawY, w: drawW, h: drawH, anchor, srcW, srcH,
+      visX, visY, visW, visH: visHC,
+    };
+  }
+
+
+  function drawSculptures() {
+    if (!state.photoFit) return;
+    for (const s of state.sculptures) {
+      const b = sculptureDrawBox(s);
+      if (!b) continue;
+
+      if (s.shadow) {
+        ctx.save();
+        ctx.globalAlpha = 0.35;
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.ellipse(b.anchor.x, b.anchor.y, b.visW * 0.45, b.visH * 0.04, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const hasChroma = s.source.kind === "mp4" && !s.meta.mp4HasAlpha && s.meta.chromaKey;
+      const el = hasChroma ? chromaKeyed(s.source.el, s.meta.chromaKey, b.srcW, b.srcH) : s.source.el;
       ctx.save();
       if (s.flip) {
-        ctx.translate(drawX + drawW, drawY);
+        ctx.translate(b.x + b.w, b.y);
         ctx.scale(-1, 1);
-        ctx.drawImage(el, 0, 0, drawW, drawH);
+        ctx.drawImage(el, 0, 0, b.w, b.h);
       } else {
-        ctx.drawImage(el, drawX, drawY, drawW, drawH);
+        ctx.drawImage(el, b.x, b.y, b.w, b.h);
       }
       ctx.restore();
-    };
 
-    if (hasChroma) {
-      drawFn(chromaKeyed(s.source.el, s.meta.chromaKey, srcW, srcH));
-    } else {
-      drawFn(s.source.el);
+      if (s.id === state.selectedId && !state.exportMode) {
+        ctx.save();
+        ctx.strokeStyle = "#4f8cff";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 4]);
+        ctx.strokeRect(b.visX, b.visY, b.visW, b.visH);
+        ctx.restore();
+
+        // Corner resize handle at the top-right of the visible sculpture.
+        const hx = b.visX + b.visW, hy = b.visY;
+        ctx.save();
+        ctx.fillStyle = "#4f8cff";
+        ctx.strokeStyle = "#fff";
+        ctx.lineWidth = 2;
+        ctx.fillRect(hx - RESIZE_HANDLE_R, hy - RESIZE_HANDLE_R, RESIZE_HANDLE_R * 2, RESIZE_HANDLE_R * 2);
+        ctx.strokeRect(hx - RESIZE_HANDLE_R, hy - RESIZE_HANDLE_R, RESIZE_HANDLE_R * 2, RESIZE_HANDLE_R * 2);
+        ctx.restore();
+
+        // Scale tooltip near the handle. Shown whenever scale differs from
+        // 1.0 — covers both "during drag" and "stuck at a manual override".
+        const scale = s.scale || 1;
+        if (Math.abs(scale - 1) > 0.005) {
+          const pct = Math.round(scale * 100);
+          const delta = Math.round((scale - 1) * 100);
+          const label = delta >= 0 ? `${pct}%  (+${delta}%)` : `${pct}%  (${delta}%)`;
+          ctx.save();
+          ctx.font = "bold 12px system-ui";
+          const m = ctx.measureText(label);
+          const padX = 6, padY = 4;
+          const tx = hx + 10;
+          const ty = hy - 4;
+          ctx.fillStyle = "rgba(0,0,0,0.8)";
+          ctx.fillRect(tx - padX, ty - 12 - padY, m.width + padX * 2, 16 + padY);
+          ctx.fillStyle = scale > 1 ? "#ffd96a" : "#6aa1ff";
+          ctx.fillText(label, tx, ty);
+          ctx.restore();
+        }
+      }
     }
   }
 
-  // Chroma-key an image/video frame into an offscreen canvas and return it.
-  // Removes pixels within Euclidean RGB distance `tolerance` of the key color.
   function chromaKeyed(el, hex, w, h) {
     if (!state.chroma) {
       state.chroma = document.createElement("canvas");
@@ -184,7 +375,6 @@ export function createStage(canvas) {
     const octx = off._ctx;
     octx.clearRect(0, 0, w, h);
     octx.drawImage(el, 0, 0, w, h);
-
     const { r: kr, g: kg, b: kb } = hexToRgb(hex);
     const tolerance = 80;
     const tSq = tolerance * tolerance;
@@ -206,7 +396,47 @@ export function createStage(canvas) {
 
   // --- overlays (calibration) --------------------------------------------
 
+  // Draw a persistent marker (two dots connected by a line) for a saved
+  // calibration reference, with a label next to it. The label is clamped
+  // to the visible canvas so a ref whose clicked points extend beyond the
+  // photo still has a visible, legible annotation.
+  function drawRefMarker(p1, p2, label, color) {
+    if (!p1 || !p2) return;
+    const a = imageToCanvas(p1.x, p1.y);
+    const b = imageToCanvas(p2.x, p2.y);
+    ctx.save();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    [a, b].forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill(); });
+    if (label) {
+      ctx.font = "bold 12px system-ui";
+      const pad = 8;
+      // Start at the midpoint of the segment, then clamp into the canvas.
+      let tx = (a.x + b.x) / 2 + pad;
+      let ty = (a.y + b.y) / 2;
+      const m = ctx.measureText(label);
+      tx = Math.max(pad, Math.min(canvas.width - m.width - pad, tx));
+      ty = Math.max(16, Math.min(canvas.height - pad, ty));
+      ctx.strokeStyle = "rgba(0,0,0,0.6)";
+      ctx.lineWidth = 3;
+      ctx.strokeText(label, tx, ty);
+      ctx.fillStyle = color;
+      ctx.fillText(label, tx, ty);
+    }
+    ctx.restore();
+  }
+
   function drawOverlay() {
+    if (state.exportMode) return;
+
+    // Persist calibration references so the user can see what was captured.
+    const c = state.calibration;
+    c.refs.forEach((ref, i) => {
+      drawRefMarker(ref.p1, ref.p2, `ref ${i + 1}: ${ref.knownFeet.toFixed(1)} ft`, "#4f8cff");
+    });
+
     const o = state.calibOverlay;
     if (!o) return;
     ctx.save();
@@ -215,19 +445,10 @@ export function createStage(canvas) {
     ctx.fillStyle = "#4f8cff";
     if (o.kind === "two-point") {
       const pts = o.points.map((p) => imageToCanvas(p.x, p.y));
-      pts.forEach((p) => {
-        ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fill();
-      });
+      pts.forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 6, 0, Math.PI * 2); ctx.fill(); });
       if (pts.length === 2) {
         ctx.beginPath(); ctx.moveTo(pts[0].x, pts[0].y); ctx.lineTo(pts[1].x, pts[1].y); ctx.stroke();
       }
-    } else if (o.kind === "preset" && o.top && o.bottom) {
-      const a = imageToCanvas(o.top.x, o.top.y);
-      const b = imageToCanvas(o.bottom.x, o.bottom.y);
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      [a, b].forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI * 2); ctx.fill(); });
-      ctx.font = "12px system-ui";
-      ctx.fillText(`${o.feet} ft`, (a.x + b.x) / 2 + 8, (a.y + b.y) / 2);
     }
     ctx.restore();
   }
@@ -235,50 +456,79 @@ export function createStage(canvas) {
   // --- render loop --------------------------------------------------------
 
   let rafId = null;
-  function loop() {
+  function renderOnce() {
     drawPhoto();
-    drawSculpture();
+    drawSculptures();
     drawOverlay();
+  }
+  function loop() {
+    renderOnce();
     rafId = requestAnimationFrame(loop);
   }
   function start() { if (!rafId) loop(); }
   function stop() { if (rafId) { cancelAnimationFrame(rafId); rafId = null; } }
 
-  // --- hit-test for dragging ---------------------------------------------
-
-  function sculptureBounds() {
-    const s = state.sculpture;
-    if (!s || !state.pixelsPerFoot || !state.photoFit) return null;
-    const { w: srcW, h: srcH } = sourceSize(s.source);
-    if (!srcW || !srcH) return null;
-    const f = state.photoFit;
-    const drawH = s.meta.heightFeet * state.pixelsPerFoot * f.scale;
-    const drawW = drawH * (srcW / srcH);
-    const pos = imageToCanvas(s.position.xFeet * state.pixelsPerFoot, s.position.yFeet * state.pixelsPerFoot);
-    return { x: pos.x - drawW / 2, y: pos.y - drawH, w: drawW, h: drawH, anchor: pos };
+  function setExportMode(on) {
+    state.exportMode = !!on;
+    // Force a clean frame so callers that snapshot synchronously (toBlob,
+    // captureStream) see the new state immediately instead of waiting for
+    // the next rAF.
+    renderOnce();
   }
 
-  function isInsideSculpture(cx, cy) {
-    const b = sculptureBounds();
-    if (!b) return false;
-    return cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h;
+  // --- hit-test for dragging / selection ---------------------------------
+
+  // Returns the topmost sculpture id at a canvas-space point, or null.
+  // Iterates in reverse so the last-drawn (topmost) wins.
+  function sculptureAtPoint(cx, cy) {
+    for (let i = state.sculptures.length - 1; i >= 0; i--) {
+      const b = sculptureDrawBox(state.sculptures[i]);
+      if (!b) continue;
+      if (cx >= b.visX && cx <= b.visX + b.visW && cy >= b.visY && cy <= b.visY + b.visH) {
+        return state.sculptures[i].id;
+      }
+    }
+    return null;
   }
 
-  function moveSculptureBy(dxCanvas, dyCanvas) {
-    const s = state.sculpture;
-    if (!s || !state.pixelsPerFoot || !state.photoFit) return;
+  // Longest GIF animation period among placed sculptures, in ms. Callers
+  // use this to snap video recordings to a seamless-loop duration. Returns
+  // null if no placed source exposes a period (e.g. all MP4, or static).
+  function getLongestGifPeriodMs() {
+    let longest = 0;
+    for (const s of state.sculptures) {
+      const p = s.source?.el?.periodMs;
+      if (typeof p === "number" && p > longest) longest = p;
+    }
+    return longest > 0 ? longest : null;
+  }
+
+  function moveSelectedBy(dxCanvas, dyCanvas) {
+    const s = getSelected();
+    if (!s || !state.photoFit) return;
     const f = state.photoFit;
-    s.position.xFeet += (dxCanvas / f.scale) / state.pixelsPerFoot;
-    s.position.yFeet += (dyCanvas / f.scale) / state.pixelsPerFoot;
+    s.position.imageX += dxCanvas / f.scale;
+    s.position.imageY += dyCanvas / f.scale;
   }
 
   return {
     // lifecycle
-    start, stop, fitPhoto,
-    // state setters
-    setPhoto, setPixelsPerFoot, setSculpture, clearSculpture, setFlip, setShadow,
+    start, stop, fitPhoto, setExportMode, getLongestGifPeriodMs,
+    // photo
+    setPhoto,
+    // calibration
+    addPerspectiveRef, clearCalibration, removePerspectiveRef,
+    hasCalibration, pixelsPerFootAt,
+    setEstimator, listEstimators, getEstimatorDiagnostics,
+    setEstimatorOption, getEstimatorOptions,
+    get estimatorId() { return state.estimatorId; },
+    // sculptures
+    addSculpture, removeSculpture, restoreSculpture, selectSculpture,
+    getSelected, setFlip, setShadow, setSelectedScale, resetSelectedScale,
+    sculptureDrawBox,
     // coords / hit-test
-    eventToCanvas, canvasToImage, imageToCanvas, isInsideSculpture, moveSculptureBy,
+    eventToCanvas, canvasToImage, imageToCanvas,
+    sculptureAtPoint, isOnResizeHandle, moveSelectedBy,
     // overlay
     setCalibOverlay(o) { state.calibOverlay = o; },
     clearCalibOverlay() { state.calibOverlay = null; },

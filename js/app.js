@@ -3,34 +3,47 @@
 // Wires the UI (index.html) to the rendering stage (composite.js), the scale
 // model (scale.js), the catalog loader (catalog.js), and the export helpers
 // (recorder.js). No framework — just DOM events + small local state.
+//
+// Supports multiple sculptures on the photo, per-sculpture selection and
+// dragging, an undo stack for add/move/delete, and perspective-aware
+// calibration (multi-reference, depth-interpolated px-per-ft).
 
 import { createStage } from "./composite.js";
-import { createScaleState, computeFromTwoPoints, toFeet, readout } from "./scale.js";
-import { loadCatalog, renderCatalogGrid, loadSource } from "./catalog.js";
-import { saveStill, recordVideo } from "./recorder.js";
+import { toFeet } from "./scale.js";
+import { loadCatalog, renderCatalogGrid, loadSource, DRAG_MIME } from "./catalog.js";
+import { saveStill, recordVideo, downloadBlob, loopingHtml, blobToDataUri } from "./recorder.js";
 
 const canvas = document.getElementById("stage");
 const stage = createStage(canvas);
-const scaleState = createScaleState();
 
 let catalogItems = [];
 let selectedCatalogItem = null;
-let calibMode = "two-point"; // "two-point" | "preset"
-let interactionMode = "idle"; // "idle" | "calibrate-two-point" | "calibrate-preset" | "drag"
+let interactionMode = "idle"; // "idle" | "calibrate-ref" | "drag" | "resize"
 let dragAnchor = null;
+let dragBeforeImageXY = null; // to build an undo entry when a drag ends
+let resizeCtx = null;         // { id, anchorY, baseDrawH, startScale } during resize
+
+// Undo history: { kind: "add"|"move"|"delete", ... }
+const undoStack = [];
+function pushUndo(entry) { undoStack.push(entry); updateUndoButton(); }
 
 // --- setup --------------------------------------------------------------
 
-window.addEventListener("resize", () => {
-  stage.fitPhoto();
-});
-
+window.addEventListener("resize", () => stage.fitPhoto());
 stage.start();
 
 loadCatalog()
   .then((items) => {
     catalogItems = items;
-    renderCatalogGrid(document.getElementById("catalog-grid"), items, onSculpturePick);
+    const grid = document.getElementById("catalog-grid");
+    const filter = document.getElementById("catalog-filter");
+    const render = (q) => {
+      const n = (q || "").trim().toLowerCase();
+      const filtered = n ? items.filter((it) => it.name.toLowerCase().includes(n)) : items;
+      renderCatalogGrid(grid, filtered, onSculpturePick);
+    };
+    render("");
+    filter.addEventListener("input", (e) => render(e.target.value));
   })
   .catch((err) => {
     console.warn("Catalog failed to load:", err);
@@ -66,6 +79,38 @@ canvas.parentElement.addEventListener("drop", (e) => {
   if (file) handleImageFile(file);
 });
 
+// Drag a sculpture tile onto the canvas to place it at the drop point.
+canvas.addEventListener("dragover", (e) => {
+  if (e.dataTransfer?.types?.includes(DRAG_MIME)) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  }
+});
+canvas.addEventListener("drop", async (e) => {
+  const id = e.dataTransfer?.getData(DRAG_MIME);
+  if (!id) return; // let file drops flow to the parent handler
+  e.preventDefault();
+  e.stopPropagation();
+  if (!stage.hasCalibration()) {
+    alert("Set a scale first (step 2) before placing a sculpture.");
+    return;
+  }
+  const item = catalogItems.find((it) => it.id === id);
+  if (!item) return;
+  const { x, y } = stage.eventToCanvas(e);
+  const img = stage.canvasToImage(x, y);
+  await addSculptureFromItem(item, { imageX: img.x, imageY: img.y });
+});
+
+// Browsers treat un-handled image drops as "open the image" and navigate
+// away, nuking the app state. Swallow them everywhere outside our canvas.
+window.addEventListener("dragover", (e) => {
+  if (e.dataTransfer?.types?.includes(DRAG_MIME)) e.preventDefault();
+});
+window.addEventListener("drop", (e) => {
+  if (e.dataTransfer?.types?.includes(DRAG_MIME)) e.preventDefault();
+});
+
 function handleImageFile(file) {
   const url = URL.createObjectURL(file);
   const img = new Image();
@@ -74,6 +119,7 @@ function handleImageFile(file) {
     dropHint.classList.add("hidden");
     enableCard("scale");
     setStep(2);
+    URL.revokeObjectURL(url);
   };
   img.src = url;
 }
@@ -90,66 +136,32 @@ function setStep(n) {
   });
 }
 
-// --- calibration: mode switch -------------------------------------------
+// --- calibration: references --------------------------------------------
 
-document.querySelectorAll(".tab").forEach((tab) => {
-  tab.addEventListener("click", () => {
-    calibMode = tab.dataset.mode;
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
-    document.querySelectorAll(".tab-body").forEach((b) => {
-      b.classList.toggle("hidden", b.dataset.body !== calibMode);
-    });
-  });
-});
+const perspDistInput = document.getElementById("persp-distance");
+const perspUnit = document.getElementById("persp-unit");
 
-// --- calibration: two-point ---------------------------------------------
-
-const twoPointDistInput = document.getElementById("two-point-distance");
-const twoPointUnit = document.getElementById("two-point-unit");
-
-document.getElementById("btn-two-point-start").addEventListener("click", () => {
+document.getElementById("btn-persp-add").addEventListener("click", () => {
   if (!stage.state.photo) return;
-  interactionMode = "calibrate-two-point";
+  interactionMode = "calibrate-ref";
   stage.setCalibOverlay({ kind: "two-point", points: [] });
   canvas.classList.add("cursor-crosshair");
 });
 
-document.getElementById("btn-two-point-clear").addEventListener("click", () => {
-  scaleState.points = [];
-  scaleState.pixelsPerFoot = null;
+document.getElementById("btn-persp-clear").addEventListener("click", () => {
+  stage.clearCalibration();
   stage.clearCalibOverlay();
-  stage.setPixelsPerFoot(null);
-  updateReadout();
+  updateReadouts();
 });
 
-// --- calibration: preset ------------------------------------------------
-
-const presetSelect = document.getElementById("preset-ref");
-const presetCustom = document.getElementById("preset-custom");
-
-presetSelect.addEventListener("change", () => {
-  presetCustom.classList.toggle("hidden", presetSelect.value !== "custom");
-});
-
-document.getElementById("btn-preset-start").addEventListener("click", () => {
-  if (!stage.state.photo) return;
-  interactionMode = "calibrate-preset";
-  stage.setCalibOverlay({ kind: "preset", top: null, bottom: null, feet: presetFeet() });
-  canvas.classList.add("cursor-crosshair");
-});
-
-document.getElementById("btn-preset-clear").addEventListener("click", () => {
-  scaleState.pixelsPerFoot = null;
-  stage.clearCalibOverlay();
-  stage.setPixelsPerFoot(null);
-  updateReadout();
-});
-
-function presetFeet() {
-  const v = presetSelect.value;
-  if (v === "custom") return Number(presetCustom.value) || 6;
-  if (v === "6-fence") return 6;
-  return Number(v);
+// Outlier-rejection toggle for the perspective fit.
+const rejectOutliersToggle = document.getElementById("reject-outliers");
+if (rejectOutliersToggle) {
+  rejectOutliersToggle.checked = !!stage.getEstimatorOptions().rejectOutliers;
+  rejectOutliersToggle.addEventListener("change", () => {
+    stage.setEstimatorOption("rejectOutliers", rejectOutliersToggle.checked);
+    updateReadouts();
+  });
 }
 
 // --- canvas interaction --------------------------------------------------
@@ -158,66 +170,137 @@ canvas.addEventListener("pointerdown", (e) => {
   const { x, y } = stage.eventToCanvas(e);
   const img = stage.canvasToImage(x, y);
 
-  if (interactionMode === "calibrate-two-point") {
+  if (interactionMode === "calibrate-ref") {
     const o = stage.state.calibOverlay || { kind: "two-point", points: [] };
     const points = [...o.points, img];
-    stage.setCalibOverlay({ kind: "two-point", points });
+    stage.setCalibOverlay({ ...o, points });
     if (points.length === 2) {
-      const realFeet = toFeet(Number(twoPointDistInput.value), twoPointUnit.value);
-      const ppf = computeFromTwoPoints(points[0], points[1], realFeet);
-      if (ppf) {
-        scaleState.pixelsPerFoot = ppf;
-        scaleState.mode = "two-point";
-        stage.setPixelsPerFoot(ppf);
-        updateReadout();
+      const feet = toFeet(Number(perspDistInput.value), perspUnit.value);
+      if (feet > 0) {
+        stage.addPerspectiveRef(points[0], points[1], feet);
+        updateReadouts();
         enableCard("sculpture");
         setStep(3);
       }
       interactionMode = "idle";
+      stage.clearCalibOverlay();
       canvas.classList.remove("cursor-crosshair");
     }
     return;
   }
 
-  if (interactionMode === "calibrate-preset") {
-    const o = stage.state.calibOverlay;
-    if (!o.top) {
-      stage.setCalibOverlay({ ...o, top: img });
-    } else {
-      const bottom = img;
-      const top = o.top;
-      stage.setCalibOverlay({ ...o, bottom });
-      const feet = o.feet;
-      const ppf = computeFromTwoPoints(top, bottom, feet);
-      if (ppf) {
-        scaleState.pixelsPerFoot = ppf;
-        scaleState.mode = "preset";
-        stage.setPixelsPerFoot(ppf);
-        updateReadout();
-        enableCard("sculpture");
-        setStep(3);
-      }
-      interactionMode = "idle";
-      canvas.classList.remove("cursor-crosshair");
+  // Corner resize handle beats the body hit-test.
+  if (stage.isOnResizeHandle(x, y)) {
+    const sel = stage.getSelected();
+    if (sel) {
+      const box = stage.sculptureDrawBox(sel);
+      const startScale = sel.scale || 1;
+      resizeCtx = {
+        id: sel.id,
+        anchorY: box.anchor.y,
+        // Base the resize math on the *visible* height so dragging the
+        // handle to a point maps to the new visible height directly.
+        baseDrawH: box.visH / startScale,
+        startScale,
+      };
+      interactionMode = "resize";
+      canvas.setPointerCapture(e.pointerId);
+      return;
     }
-    return;
   }
 
-  // Drag the sculpture if the click is inside it.
-  if (stage.state.sculpture && stage.isInsideSculpture(x, y)) {
+  // Pick / drag logic: click on a sculpture selects + starts drag; click on
+  // empty area deselects.
+  const hitId = stage.sculptureAtPoint(x, y);
+  if (hitId != null) {
+    stage.selectSculpture(hitId);
     interactionMode = "drag";
     dragAnchor = { x, y };
+    const sel = stage.getSelected();
+    dragBeforeImageXY = sel ? { imageX: sel.position.imageX, imageY: sel.position.imageY } : null;
     canvas.setPointerCapture(e.pointerId);
     canvas.classList.add("cursor-grabbing");
+    syncToggles();
+  } else {
+    stage.selectSculpture(null);
+    syncToggles();
   }
 });
 
 canvas.addEventListener("pointermove", (e) => {
-  if (interactionMode !== "drag" || !dragAnchor) return;
-  const { x, y } = stage.eventToCanvas(e);
-  stage.moveSculptureBy(x - dragAnchor.x, y - dragAnchor.y);
-  dragAnchor = { x, y };
+  if (interactionMode === "drag" && dragAnchor) {
+    const { x, y } = stage.eventToCanvas(e);
+    stage.moveSelectedBy(x - dragAnchor.x, y - dragAnchor.y);
+    dragAnchor = { x, y };
+  } else if (interactionMode === "resize" && resizeCtx) {
+    const { y } = stage.eventToCanvas(e);
+    const newHeight = Math.max(10, resizeCtx.anchorY - y);
+    const newScale = newHeight / resizeCtx.baseDrawH;
+    stage.setSelectedScale(newScale);
+  }
 });
+
+// Right-click on a sculpture shows a small context menu (Delete, Reset size).
+canvas.addEventListener("contextmenu", (e) => {
+  e.preventDefault();
+  if (!stage.hasCalibration()) return;
+  const { x, y } = stage.eventToCanvas(e);
+  const hitId = stage.sculptureAtPoint(x, y);
+  if (hitId == null) { hideContextMenu(); return; }
+  stage.selectSculpture(hitId);
+  syncToggles();
+  showContextMenu(e.clientX, e.clientY, hitId);
+});
+// Dismiss menu on any click/keypress elsewhere.
+window.addEventListener("pointerdown", (e) => {
+  const menu = document.getElementById("ctx-menu");
+  if (menu && !menu.contains(e.target)) hideContextMenu();
+});
+window.addEventListener("keydown", (e) => { if (e.key === "Escape") hideContextMenu(); });
+
+function showContextMenu(clientX, clientY, sculptureId) {
+  let menu = document.getElementById("ctx-menu");
+  if (!menu) {
+    menu = document.createElement("div");
+    menu.id = "ctx-menu";
+    menu.className = "ctx-menu";
+    document.body.appendChild(menu);
+  }
+  menu.innerHTML = "";
+  const add = (label, cls, fn) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    if (cls) b.className = cls;
+    b.addEventListener("click", () => { fn(); hideContextMenu(); });
+    menu.appendChild(b);
+  };
+  add("Delete", "danger", () => {
+    const removed = stage.removeSculpture(sculptureId);
+    if (removed) pushUndo({ kind: "delete", sculpture: removed.sculpture, index: removed.index });
+    syncToggles();
+  });
+  add("Reset size", "", () => {
+    const s = stage.state.sculptures.find((x) => x.id === sculptureId);
+    if (!s || Math.abs((s.scale || 1) - 1) < 0.005) return;
+    const prev = s.scale;
+    s.scale = 1;
+    pushUndo({ kind: "scale", id: sculptureId, from: prev, to: 1 });
+  });
+  add("Bring to front", "", () => {
+    const idx = stage.state.sculptures.findIndex((x) => x.id === sculptureId);
+    if (idx < 0) return;
+    const [item] = stage.state.sculptures.splice(idx, 1);
+    stage.state.sculptures.push(item);
+  });
+  menu.style.left = `${clientX}px`;
+  menu.style.top = `${clientY}px`;
+  menu.style.display = "flex";
+}
+function hideContextMenu() {
+  const menu = document.getElementById("ctx-menu");
+  if (menu) menu.style.display = "none";
+}
 
 canvas.addEventListener("pointerup", (e) => {
   if (interactionMode === "drag") {
@@ -225,13 +308,78 @@ canvas.addEventListener("pointerup", (e) => {
     canvas.classList.remove("cursor-grabbing");
     interactionMode = "idle";
     dragAnchor = null;
+    const sel = stage.getSelected();
+    if (sel && dragBeforeImageXY) {
+      const moved = Math.hypot(
+        sel.position.imageX - dragBeforeImageXY.imageX,
+        sel.position.imageY - dragBeforeImageXY.imageY,
+      );
+      if (moved > 1) {
+        pushUndo({
+          kind: "move", id: sel.id,
+          from: dragBeforeImageXY,
+          to: { imageX: sel.position.imageX, imageY: sel.position.imageY },
+        });
+      }
+    }
+    dragBeforeImageXY = null;
+  } else if (interactionMode === "resize" && resizeCtx) {
+    canvas.releasePointerCapture(e.pointerId);
+    interactionMode = "idle";
+    const sel = stage.getSelected();
+    if (sel && Math.abs(sel.scale - resizeCtx.startScale) > 0.005) {
+      pushUndo({ kind: "scale", id: sel.id, from: resizeCtx.startScale, to: sel.scale });
+    }
+    resizeCtx = null;
   }
 });
 
-function updateReadout() {
+// --- readouts ------------------------------------------------------------
+
+function updateReadouts() {
+  const c = stage.state.calibration;
   const el = document.getElementById("scale-readout");
-  el.textContent = readout(scaleState);
-  el.classList.toggle("calibrated", !!scaleState.pixelsPerFoot);
+  const diag = stage.getEstimatorDiagnostics();
+
+  if (c.refs.length) {
+    const n = c.refs.length;
+    const conf = diag?.confidence != null ? ` · ${Math.round(diag.confidence * 100)}% confidence` : "";
+    el.textContent = `Calibrated · ${n} reference${n > 1 ? "s" : ""}${conf}`;
+    el.classList.add("calibrated");
+  } else {
+    el.textContent = "Not calibrated yet.";
+    el.classList.remove("calibrated");
+  }
+
+  const listEl = document.getElementById("persp-refs-list");
+  if (listEl) {
+    listEl.innerHTML = "";
+    const rejectedSet = new Set(diag?.rejectedIds || []);
+    c.refs.forEach((r, i) => {
+      const li = document.createElement("li");
+      const span = document.createElement("span");
+      span.textContent = `ref #${r.id}: ${r.knownFeet.toFixed(2)} ft`;
+      if (rejectedSet.has(r.id)) {
+        li.classList.add("outlier");
+        const warn = document.createElement("span");
+        warn.className = "warn";
+        warn.textContent = " ⚠ outlier";
+        span.appendChild(warn);
+      }
+      const rm = document.createElement("button");
+      rm.type = "button";
+      rm.className = "ref-remove";
+      rm.textContent = "×";
+      rm.title = "Remove this reference";
+      rm.addEventListener("click", () => {
+        stage.removePerspectiveRef(i);
+        updateReadouts();
+      });
+      li.appendChild(span);
+      li.appendChild(rm);
+      listEl.appendChild(li);
+    });
+  }
 }
 
 // --- sculpture selection -------------------------------------------------
@@ -246,13 +394,35 @@ sourceKindSelect.addEventListener("change", () => {
 flipToggle.addEventListener("change", () => stage.setFlip(flipToggle.checked));
 shadowToggle.addEventListener("change", () => stage.setShadow(shadowToggle.checked));
 
+// Mirror the selected sculpture's flip/shadow state onto the toggles.
+function syncToggles() {
+  const sel = stage.getSelected();
+  if (!sel) return;
+  flipToggle.checked = !!sel.flip;
+  shadowToggle.checked = !!sel.shadow;
+}
+
 async function onSculpturePick(item) {
+  selectedCatalogItem = item;
+  if (!stage.hasCalibration()) return;
+  await addSculptureFromItem(item);
+}
+
+// Shared add logic used by both click-to-place and drag-and-drop. When
+// positionImage is supplied, the sculpture lands there; otherwise it uses
+// the default "roughly center, 3/4 down" slot from composite.js.
+async function addSculptureFromItem(item, positionImage) {
   selectedCatalogItem = item;
   try {
     const source = await loadSource(item, sourceKindSelect.value);
-    stage.setSculpture(item, source);
-    stage.setFlip(flipToggle.checked);
-    stage.setShadow(shadowToggle.checked);
+    const entry = stage.addSculpture(item, source);
+    if (positionImage) {
+      entry.position.imageX = positionImage.imageX;
+      entry.position.imageY = positionImage.imageY;
+    }
+    entry.flip = flipToggle.checked;
+    entry.shadow = shadowToggle.checked;
+    pushUndo({ kind: "add", id: entry.id });
     enableCard("export");
     setStep(4);
   } catch (err) {
@@ -261,23 +431,143 @@ async function onSculpturePick(item) {
   }
 }
 
+// --- delete + undo -------------------------------------------------------
+
+const btnDelete = document.getElementById("btn-delete-selected");
+const btnUndo = document.getElementById("btn-undo");
+
+btnDelete.addEventListener("click", () => {
+  const sel = stage.getSelected();
+  if (!sel) return;
+  const removed = stage.removeSculpture(sel.id);
+  if (removed) pushUndo({ kind: "delete", sculpture: removed.sculpture, index: removed.index });
+  syncToggles();
+});
+
+function undoLast() {
+  const last = undoStack.pop();
+  updateUndoButton();
+  if (!last) return;
+  if (last.kind === "add") {
+    stage.removeSculpture(last.id);
+  } else if (last.kind === "delete") {
+    stage.restoreSculpture(last.sculpture, last.index);
+  } else if (last.kind === "move") {
+    const s = stage.state.sculptures.find((x) => x.id === last.id);
+    if (s) { s.position.imageX = last.from.imageX; s.position.imageY = last.from.imageY; }
+  } else if (last.kind === "scale") {
+    const s = stage.state.sculptures.find((x) => x.id === last.id);
+    if (s) s.scale = last.from;
+  }
+  syncToggles();
+}
+
+btnUndo.addEventListener("click", undoLast);
+
+// Ctrl+Z / Cmd+Z — ignore if the user is typing in an input/textarea/select.
+window.addEventListener("keydown", (e) => {
+  if (!(e.key === "z" || e.key === "Z") || !(e.ctrlKey || e.metaKey) || e.shiftKey) return;
+  const t = e.target;
+  if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+  e.preventDefault();
+  undoLast();
+});
+
+function updateUndoButton() {
+  btnUndo.disabled = undoStack.length === 0;
+  document.getElementById("undo-count").textContent = undoStack.length ? String(undoStack.length) : "";
+}
+updateUndoButton();
+
 // --- export --------------------------------------------------------------
 
+// Exports hide the UI chrome (ref markers, selection outline, resize
+// handle, % tooltip) — the downloaded file shows only photo + sculptures.
+async function withExportMode(fn) {
+  stage.setExportMode(true);
+  try { return await fn(); }
+  finally { stage.setExportMode(false); }
+}
+
 document.getElementById("btn-save-png").addEventListener("click", () => {
-  saveStill(canvas, "image/png", 1.0, `wind-sculpture-${Date.now()}.png`).catch(reportErr);
+  withExportMode(() => saveStill(canvas, "image/png", 1.0, `wind-sculpture-${Date.now()}.png`))
+    .catch(reportErr);
 });
 document.getElementById("btn-save-jpg").addEventListener("click", () => {
-  saveStill(canvas, "image/jpeg", 0.92, `wind-sculpture-${Date.now()}.jpg`).catch(reportErr);
+  withExportMode(() => saveStill(canvas, "image/jpeg", 0.92, `wind-sculpture-${Date.now()}.jpg`))
+    .catch(reportErr);
 });
 
 const videoStatus = document.getElementById("video-status");
 const videoSecondsInput = document.getElementById("video-seconds");
+const wrapHtmlToggle = document.getElementById("wrap-html");
+
+// Snap the requested seconds up to the nearest whole animation cycle of
+// the longest placed GIF so the recording loops seamlessly. Minimum one
+// cycle, capped so a user asking for 3s doesn't accidentally get 20s.
+function seamlessSeconds(requested) {
+  const periodMs = stage.getLongestGifPeriodMs();
+  if (!periodMs) return requested;
+  const periodSec = periodMs / 1000;
+  const cycles = Math.max(1, Math.round(requested / periodSec));
+  return Number((cycles * periodSec).toFixed(2));
+}
+
+async function recordWithStatus(seconds) {
+  return withExportMode(() =>
+    recordVideo(canvas, seconds, (msg) => (videoStatus.textContent = msg)),
+  );
+}
+
 document.getElementById("btn-save-video").addEventListener("click", async () => {
-  const seconds = Math.max(1, Math.min(30, Number(videoSecondsInput.value) || 5));
+  const requested = Math.max(1, Math.min(30, Number(videoSecondsInput.value) || 5));
+  const seconds = seamlessSeconds(requested);
   try {
-    await recordVideo(canvas, seconds, (msg) => (videoStatus.textContent = msg));
-    videoStatus.textContent = "Saved.";
+    const { blob, ext } = await recordWithStatus(seconds);
+    const stamp = Date.now();
+    if (wrapHtmlToggle?.checked) {
+      videoStatus.textContent = "Packaging HTML…";
+      const dataUri = await blobToDataUri(blob);
+      const html = loopingHtml(dataUri);
+      downloadBlob(new Blob([html], { type: "text/html" }), `wind-sculpture-${stamp}.html`);
+    } else {
+      downloadBlob(blob, `wind-sculpture-${stamp}.${ext}`);
+    }
+    videoStatus.textContent = `Saved (${seconds}s).`;
   } catch (err) {
+    reportErr(err);
+  }
+});
+
+// Preview opens a tab synchronously (so popup blockers allow it), records
+// the video, then fills the tab with the looping-HTML wrapper using a
+// blob URL — no download, no base64 encode.
+document.getElementById("btn-preview-video").addEventListener("click", async () => {
+  const requested = Math.max(1, Math.min(30, Number(videoSecondsInput.value) || 5));
+  const seconds = seamlessSeconds(requested);
+  const win = window.open("", "_blank");
+  if (!win) {
+    reportErr(new Error("Preview blocked by browser — allow popups and retry."));
+    return;
+  }
+  win.document.write(
+    `<!doctype html><meta charset=utf-8><title>Preparing preview…</title>` +
+    `<body style="background:#0b0e12;color:#888;font-family:system-ui;display:grid;place-items:center;height:100vh;margin:0">` +
+    `<p>Recording ${seconds}s preview…</p></body>`,
+  );
+  try {
+    const { blob } = await recordWithStatus(seconds);
+    // Create the object URL in the parent so its lifetime is tied to this
+    // tab rather than the preview tab's document (which gets replaced on
+    // document.open() below). Revoke after 1 hour to free memory.
+    const url = URL.createObjectURL(blob);
+    setTimeout(() => URL.revokeObjectURL(url), 60 * 60 * 1000);
+    win.document.open();
+    win.document.write(loopingHtml(url));
+    win.document.close();
+    videoStatus.textContent = `Preview opened (${seconds}s).`;
+  } catch (err) {
+    win.close();
     reportErr(err);
   }
 });
